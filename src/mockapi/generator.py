@@ -24,6 +24,8 @@ NUM_YARDS = 3
 HISTORY_DAYS = 30
 STALE_VEHICLES = 3
 STALE_AGE_HOURS = 26
+# Older data drifts past the handler's lateness limit and would all be rejected.
+CACHE_MAX_AGE = timedelta(days=1)
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CACHE_DIR = REPO_ROOT / "data" / "generated"
@@ -446,11 +448,13 @@ def write_cache(dataset: dict[str, Any]) -> None:
 
 
 def load_or_generate(force: bool = False) -> dict[str, Any]:
-    """Load the cached dataset or generate + cache it."""
+    """Load the cached dataset if it is less than a day old, else generate it."""
     if CACHE_FILE.exists() and not force:
         try:
-            return json.loads(CACHE_FILE.read_text())
-        except json.JSONDecodeError:
+            cached = json.loads(CACHE_FILE.read_text())
+            if datetime.now(UTC) - datetime.fromisoformat(cached["generatedAt"]) < CACHE_MAX_AGE:
+                return cached
+        except (json.JSONDecodeError, KeyError):
             pass
     dataset = generate()
     write_cache(dataset)

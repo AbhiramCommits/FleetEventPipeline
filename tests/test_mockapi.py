@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import json
+from datetime import UTC, datetime
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -95,3 +98,18 @@ def test_reference_endpoints_return_rows() -> None:
     client = TestClient(app)
     assert len(client.get("/v1/fleet/vehicles", headers=AUTH).json()["data"]) == 40
     assert len(client.get("/v1/fleet/geofences", headers=AUTH).json()["data"]) == 9
+
+
+def test_old_cache_is_generated_again(tmp_path, monkeypatch) -> None:
+    from src.mockapi import generator
+
+    cache = tmp_path / "fleet_data.json"
+    monkeypatch.setattr(generator, "CACHE_FILE", cache)
+    monkeypatch.setattr(generator, "generate", lambda: {"generatedAt": "new"})
+    monkeypatch.setattr(generator, "write_cache", lambda dataset: None)
+
+    cache.write_text('{"generatedAt": "2020-01-01T00:00:00+00:00"}')
+    assert generator.load_or_generate() == {"generatedAt": "new"}
+    fresh = datetime.now(UTC).isoformat()
+    cache.write_text(json.dumps({"generatedAt": fresh}))
+    assert generator.load_or_generate() == {"generatedAt": fresh}

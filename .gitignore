@@ -24,3 +24,10 @@ reports/alerts/
 
 # OS
 .DS_Store
+
+# Azure deployment
+build/
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
