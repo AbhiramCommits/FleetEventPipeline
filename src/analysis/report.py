@@ -108,13 +108,31 @@ def _reject_breakdown() -> dict[str, int]:
     return {r["reason_code"]: r["n"] for r in rows}
 
 
-def _defect_recall(ingestion: dict[str, Any], rejects: dict[str, int], unmatched_exits: int, stale: int) -> list[dict[str, Any]]:
+def _rejected_events() -> tuple[dict[str, int], int]:
+    """Distinct rejected events per reason, and how many rejects were repeat deliveries.
+
+    A duplicate of a bad event is rejected twice, so counting rows would find
+    more defects than were injected. The generator's late events are copies with
+    ``-late`` added to the id; a copy of a bad event is the same defect.
+    """
+    rows = fetch_dicts(
+        """SELECT reason_code,
+                  count(*) AS n,
+                  count(DISTINCT payload->>'id') AS ids,
+                  count(DISTINCT regexp_replace(payload->>'id', '-late$', '')) AS events
+             FROM ctl.reject GROUP BY reason_code"""
+    )
+    return {r["reason_code"]: r["events"] for r in rows}, sum(r["n"] - r["ids"] for r in rows)
+
+
+def _defect_recall(ingestion: dict[str, Any], unmatched_exits: int, stale: int) -> list[dict[str, Any]]:
+    rejects, repeated = _rejected_events()
     try:
         injected = json.loads(DEFECTS_FILE.read_text())["injected"]
     except Exception:  # noqa: BLE001
         injected = {}
     caught_map = {
-        "duplicate_events": ingestion["rows_deduped"],
+        "duplicate_events": ingestion["rows_deduped"] + repeated,
         "late_arriving": rejects.get("LATE_ARRIVING", 0),
         "null_gps": rejects.get("MISSING_GPS", 0),
         "null_island": rejects.get("NULL_ISLAND", 0),
@@ -281,7 +299,7 @@ def collect_metrics() -> dict[str, Any]:
             "injected_duplicates": None,
             "dedupe_recall_pct": None,
         },
-        "defect_recall": _defect_recall(ingestion, rejects, unmatched or 0, stale or 0),
+        "defect_recall": _defect_recall(ingestion, unmatched or 0, stale or 0),
         "utilization_by_asset_type": _utilization(),
         "top_idle_vehicles": _top_idle_vehicles(),
         "geofence_by_site": _geofence_by_site(),

@@ -84,3 +84,19 @@ jobs:
           path: |
             reports/
             powerbi/exports/
+
+  terraform:
+    name: Azure configuration (no account)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Validate and test with a mocked provider
+        working-directory: infra/terraform
+        run: |
+          terraform fmt -check -recursive
+          terraform init -backend=false -input=false
+          terraform validate
+          terraform test
+      - name: Build the Function package
+        run: ./scripts/package_function.sh

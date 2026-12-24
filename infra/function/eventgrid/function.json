@@ -1,0 +1,7 @@
+{
+  "scriptFile": "../handler/src/index.js",
+  "bindings": [
+    { "type": "httpTrigger", "direction": "in", "name": "req", "methods": ["post"], "authLevel": "function", "route": "eventgrid" },
+    { "type": "http", "direction": "out", "name": "res" }
+  ]
+}
