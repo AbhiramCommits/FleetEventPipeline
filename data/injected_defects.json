@@ -1,19 +1,19 @@
 {
   "seed": 1993,
-  "generated_at": "2026-12-24T23:08:42.366628+00:00",
-  "history_days": 30,
+  "generated_at": "2026-12-25T07:53:22.483430+00:00",
+  "history_days": 29,
   "counts": {
-    "gps_events_total": 170241,
-    "geofence_events_total": 3552,
+    "gps_events_total": 154911,
+    "geofence_events_total": 3278,
     "vehicles": 40,
     "geofences": 9
   },
   "injected": {
-    "duplicate_events": 3350,
-    "late_arriving": 1658,
-    "null_gps": 882,
-    "null_island": 794,
-    "out_of_range": 811,
+    "duplicate_events": 3049,
+    "late_arriving": 1509,
+    "null_gps": 784,
+    "null_island": 781,
+    "out_of_range": 699,
     "unmatched_geofence_exits": 8,
     "stale_vehicles": 3
   }

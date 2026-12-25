@@ -1,29 +1,29 @@
 {
-  "generated_at": "2026-12-24T23:10:09.615631+00:00",
+  "generated_at": "2026-12-25T07:53:37.758500+00:00",
   "run_ids": {
-    "ingest": "9fb9057b-8ce1-4b71-838e-fe841e6bb009",
-    "elt": "4c3fb521-216b-4836-976e-76ac0789b7b6",
-    "dq": "f588d25c-a51f-446e-b090-2dd204872e6d"
+    "ingest": "234a5332-a3de-465b-aba4-80e16cba0915",
+    "elt": "c6156ed1-be29-43a5-be5d-24d06c9d14df",
+    "dq": "7277a308-84d9-4149-b285-efc75e08a8ac"
   },
-  "total_pipeline_runtime_sec": 20.9,
+  "total_pipeline_runtime_sec": 18.61,
   "ingestion": {
-    "run_id": "9fb9057b-8ce1-4b71-838e-fe841e6bb009",
-    "wall_clock_sec": 13.21,
-    "rows_read_total": 173793,
-    "rows_landed_total": 173793,
-    "rows_deduped": 3263,
-    "rows_rejected": 4214,
+    "run_id": "234a5332-a3de-465b-aba4-80e16cba0915",
+    "wall_clock_sec": 12.282,
+    "rows_read_total": 158189,
+    "rows_landed_total": 158189,
+    "rows_deduped": 2963,
+    "rows_rejected": 3837,
     "retry_count": 5,
-    "rows_per_sec": 13156.4
+    "rows_per_sec": 12880.1
   },
   "tables": {
     "raw": {
-      "gps_ping_raw": 170241,
-      "geofence_event_raw": 3552
+      "gps_ping_raw": 154911,
+      "geofence_event_raw": 3278
     },
     "staging": {
-      "gps_ping": 162764,
-      "geofence_event": 3552,
+      "gps_ping": 148111,
+      "geofence_event": 3278,
       "vehicle": 40,
       "operator": 24,
       "geofence": 9
@@ -32,58 +32,58 @@
       "dim_vehicle": 40,
       "dim_operator": 24,
       "dim_geofence": 9,
-      "dim_date": 30,
+      "dim_date": 29,
       "dim_time_of_day": 24,
-      "fact_gps_ping": 162764,
-      "fact_trip_segment": 5140,
-      "fact_idle_event": 4927,
-      "fact_geofence_transition": 1800
+      "fact_gps_ping": 148111,
+      "fact_trip_segment": 4682,
+      "fact_idle_event": 4492,
+      "fact_geofence_transition": 1659
     }
   },
   "rejects": {
-    "total": 4214,
+    "total": 3837,
     "by_reason": {
-      "LATE_ARRIVING": 1655,
-      "MISSING_GPS": 908,
-      "NULL_ISLAND": 819,
-      "OUT_OF_RANGE_LATLON": 832
+      "LATE_ARRIVING": 1507,
+      "MISSING_GPS": 805,
+      "NULL_ISLAND": 811,
+      "OUT_OF_RANGE_LATLON": 714
     }
   },
   "dedupe": {
-    "duplicates_blocked": 3263,
-    "injected_duplicates": 3350,
-    "dedupe_recall_pct": 99.67
+    "duplicates_blocked": 2963,
+    "injected_duplicates": 3049,
+    "dedupe_recall_pct": 99.57
   },
   "defect_recall": [
     {
       "defect": "duplicate_events",
-      "injected": 3350,
-      "caught": 3339,
-      "recall_pct": 99.67
+      "injected": 3049,
+      "caught": 3036,
+      "recall_pct": 99.57
     },
     {
       "defect": "late_arriving",
-      "injected": 1658,
-      "caught": 1620,
-      "recall_pct": 97.71
+      "injected": 1509,
+      "caught": 1478,
+      "recall_pct": 97.95
     },
     {
       "defect": "null_gps",
-      "injected": 882,
-      "caught": 880,
-      "recall_pct": 99.77
-    },
-    {
-      "defect": "null_island",
-      "injected": 794,
-      "caught": 791,
+      "injected": 784,
+      "caught": 781,
       "recall_pct": 99.62
     },
     {
+      "defect": "null_island",
+      "injected": 781,
+      "caught": 777,
+      "recall_pct": 99.49
+    },
+    {
       "defect": "out_of_range",
-      "injected": 811,
-      "caught": 810,
-      "recall_pct": 99.88
+      "injected": 699,
+      "caught": 697,
+      "recall_pct": 99.71
     },
     {
       "defect": "unmatched_geofence_exits",
@@ -101,137 +101,137 @@
   "utilization_by_asset_type": [
     {
       "asset_type": "dozer",
-      "moving_hours": 1392.94,
-      "idle_hours": 501.35,
-      "utilization_pct": 73.53,
-      "idle_pct": 26.47
+      "moving_hours": 1243.49,
+      "idle_hours": 475.57,
+      "utilization_pct": 72.34,
+      "idle_pct": 27.66
     },
     {
       "asset_type": "excavator",
-      "moving_hours": 1406.11,
-      "idle_hours": 491.98,
-      "utilization_pct": 74.08,
-      "idle_pct": 25.92
+      "moving_hours": 1265.61,
+      "idle_hours": 460.0,
+      "utilization_pct": 73.34,
+      "idle_pct": 26.66
     },
     {
       "asset_type": "haul_truck",
-      "moving_hours": 1392.72,
-      "idle_hours": 506.67,
-      "utilization_pct": 73.32,
-      "idle_pct": 26.68
+      "moving_hours": 1260.84,
+      "idle_hours": 450.79,
+      "utilization_pct": 73.66,
+      "idle_pct": 26.34
     },
     {
       "asset_type": "pickup",
-      "moving_hours": 1401.58,
-      "idle_hours": 508.83,
-      "utilization_pct": 73.37,
-      "idle_pct": 26.63
+      "moving_hours": 1279.37,
+      "idle_hours": 468.98,
+      "utilization_pct": 73.18,
+      "idle_pct": 26.82
     }
   ],
   "top_idle_vehicles": [
     {
-      "vehicle_id": "VEH-015",
-      "name": "Unit 015",
-      "asset_type": "haul_truck",
-      "idle_hours": 58.13
+      "vehicle_id": "VEH-004",
+      "name": "Unit 004",
+      "asset_type": "pickup",
+      "idle_hours": 54.23
     },
     {
-      "vehicle_id": "VEH-002",
-      "name": "Unit 002",
+      "vehicle_id": "VEH-018",
+      "name": "Unit 018",
       "asset_type": "dozer",
-      "idle_hours": 55.79
+      "idle_hours": 52.08
     },
     {
-      "vehicle_id": "VEH-024",
-      "name": "Unit 024",
-      "asset_type": "pickup",
-      "idle_hours": 55.44
-    },
-    {
-      "vehicle_id": "VEH-020",
-      "name": "Unit 020",
-      "asset_type": "pickup",
-      "idle_hours": 55.39
-    },
-    {
-      "vehicle_id": "VEH-025",
-      "name": "Unit 025",
+      "vehicle_id": "VEH-009",
+      "name": "Unit 009",
       "asset_type": "excavator",
-      "idle_hours": 54.78
+      "idle_hours": 50.44
     },
     {
-      "vehicle_id": "VEH-003",
-      "name": "Unit 003",
+      "vehicle_id": "VEH-037",
+      "name": "Unit 037",
+      "asset_type": "excavator",
+      "idle_hours": 50.03
+    },
+    {
+      "vehicle_id": "VEH-030",
+      "name": "Unit 030",
+      "asset_type": "dozer",
+      "idle_hours": 49.73
+    },
+    {
+      "vehicle_id": "VEH-019",
+      "name": "Unit 019",
       "asset_type": "haul_truck",
-      "idle_hours": 54.2
+      "idle_hours": 49.61
+    },
+    {
+      "vehicle_id": "VEH-011",
+      "name": "Unit 011",
+      "asset_type": "haul_truck",
+      "idle_hours": 49.59
     },
     {
       "vehicle_id": "VEH-012",
       "name": "Unit 012",
       "asset_type": "pickup",
-      "idle_hours": 53.59
+      "idle_hours": 49.35
     },
     {
-      "vehicle_id": "VEH-031",
-      "name": "Unit 031",
+      "vehicle_id": "VEH-032",
+      "name": "Unit 032",
+      "asset_type": "pickup",
+      "idle_hours": 48.95
+    },
+    {
+      "vehicle_id": "VEH-023",
+      "name": "Unit 023",
       "asset_type": "haul_truck",
-      "idle_hours": 53.28
-    },
-    {
-      "vehicle_id": "VEH-001",
-      "name": "Unit 001",
-      "asset_type": "excavator",
-      "idle_hours": 53.1
-    },
-    {
-      "vehicle_id": "VEH-027",
-      "name": "Unit 027",
-      "asset_type": "haul_truck",
-      "idle_hours": 53.03
+      "idle_hours": 48.94
     }
   ],
   "geofence_by_site": [
     {
       "site_name": "Fairview Site 1",
       "job_number": "J-1000",
-      "entries": 153,
-      "exits": 154,
-      "mean_dwell_min": 487.31
+      "entries": 146,
+      "exits": 140,
+      "mean_dwell_min": 485.46
     },
     {
       "site_name": "Summit Site 2",
       "job_number": "J-1007",
-      "entries": 152,
-      "exits": 154,
-      "mean_dwell_min": 479.7
+      "entries": 142,
+      "exits": 140,
+      "mean_dwell_min": 480.71
     },
     {
       "site_name": "Bluffs Site 3",
       "job_number": "J-1014",
-      "entries": 153,
-      "exits": 154,
-      "mean_dwell_min": 486.06
+      "entries": 143,
+      "exits": 140,
+      "mean_dwell_min": 473.33
     },
     {
       "site_name": "Cedar Site 4",
       "job_number": "J-1021",
-      "entries": 153,
-      "exits": 154,
-      "mean_dwell_min": 483.4
+      "entries": 143,
+      "exits": 140,
+      "mean_dwell_min": 483.35
     },
     {
       "site_name": "Summit Site 5",
       "job_number": "J-1028",
-      "entries": 132,
-      "exits": 132,
-      "mean_dwell_min": 474.44
+      "entries": 119,
+      "exits": 120,
+      "mean_dwell_min": 477.19
     },
     {
       "site_name": "Summit Site 6",
       "job_number": "J-1035",
-      "entries": 131,
-      "exits": 132,
-      "mean_dwell_min": 485.09
+      "entries": 123,
+      "exits": 120,
+      "mean_dwell_min": 479.66
     }
   ],
   "dq_gates": [
@@ -239,25 +239,25 @@
       "check_name": "freshness",
       "severity": "error",
       "passed": true,
-      "observed": 3.9159,
+      "observed": 0.0062,
       "threshold": 720.0,
-      "detail": "newest=2026-12-24T19:15:11.933000+00:00 stale_vehicles(3)=VEH-039:30.3h, VEH-018:30.0h, VEH-007:29.9h"
+      "detail": "newest=2026-12-25T07:53:14.839000+00:00 stale_vehicles(3)=VEH-015:40.5h, VEH-038:40.0h, VEH-031:38.5h"
     },
     {
       "check_name": "duplicate_rate",
       "severity": "error",
       "passed": true,
-      "observed": 1.8775,
+      "observed": 1.8731,
       "threshold": 5.0,
-      "detail": "deduped=3263 total=173793"
+      "detail": "deduped=2963 total=158189"
     },
     {
       "check_name": "invalid_gps_reject_rate",
       "severity": "error",
       "passed": true,
-      "observed": 1.5032,
+      "observed": 1.5041,
       "threshold": 3.0,
-      "detail": "rejects=2559 total=170241"
+      "detail": "rejects=2330 total=154911"
     },
     {
       "check_name": "referential_integrity",
@@ -271,17 +271,17 @@
       "check_name": "unmatched_geofence_exits",
       "severity": "error",
       "passed": true,
-      "observed": 0.4545,
+      "observed": 0.4917,
       "threshold": 1.0,
-      "detail": "unmatched=8 exits=1760"
+      "detail": "unmatched=8 exits=1627"
     },
     {
       "check_name": "row_count_drift",
       "severity": "error",
       "passed": true,
-      "observed": 6.7955,
+      "observed": 6.8156,
       "threshold": 40.0,
-      "detail": "current=162764 previous=174631"
+      "detail": "current=148111 previous=158944"
     },
     {
       "check_name": "watermark_monotonicity",

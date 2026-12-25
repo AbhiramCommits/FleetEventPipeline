@@ -6,7 +6,7 @@
  * Writes normalized rows into stg.gps_ping / stg.geofence_event with
  * `ON CONFLICT (vendor_event_id) DO NOTHING` for idempotent de-duplication,
  * routes invalid payloads to ctl.reject, and maintains per-run counters on
- * ctl.pipeline_run.
+ * ctl.pipeline_run. The caller owns the transaction.
  */
 
 const GPS_COLUMNS = [
@@ -60,7 +60,7 @@ function buildInsert(table, columns, rows, runId) {
 }
 
 async function bumpRun(pool, runId, { deduped = 0, rejected = 0 } = {}) {
-  if (!runId) return;
+  if (!runId || (!deduped && !rejected)) return;
   await pool.query(
     `UPDATE ctl.pipeline_run
         SET rows_deduped  = rows_deduped  + $2,
@@ -73,14 +73,14 @@ async function bumpRun(pool, runId, { deduped = 0, rejected = 0 } = {}) {
 async function writeRows(pool, table, columns, rows, runId) {
   if (!rows.length) return { inserted: 0, deduped: 0 };
   let inserted = 0;
-  for (const batch of chunks(rows, BATCH_SIZE)) {
+  // The same order in every transaction, so two deliveries with the same events can't deadlock.
+  const sorted = [...rows].sort((a, b) => (a.vendor_event_id < b.vendor_event_id ? -1 : 1));
+  for (const batch of chunks(sorted, BATCH_SIZE)) {
     const { sql, params } = buildInsert(table, columns, batch, runId);
     const res = await pool.query(sql, params);
     inserted += res.rowCount;
   }
-  const deduped = rows.length - inserted;
-  await bumpRun(pool, runId, { deduped });
-  return { inserted, deduped };
+  return { inserted, deduped: rows.length - inserted };
 }
 
 /** Insert normalized GPS rows; returns {inserted, deduped}. */
@@ -93,13 +93,15 @@ function writeGeofenceRows(pool, rows, runId) {
   return writeRows(pool, 'stg.geofence_event', GEOFENCE_COLUMNS, rows, runId);
 }
 
-/** Route an invalid payload to ctl.reject. */
-async function writeReject(pool, sourceName, reasonCode, payload, runId) {
-  await pool.query(
-    'INSERT INTO ctl.reject (source_name, reason_code, payload, run_id) VALUES ($1, $2, $3, $4)',
-    [sourceName, reasonCode, JSON.stringify(payload), runId || null]
-  );
-  await bumpRun(pool, runId, { rejected: 1 });
+/** Store invalid payloads: rows of [source, reason, payload, run id]. */
+async function writeRejects(pool, rejects) {
+  for (const batch of chunks(rejects, BATCH_SIZE)) {
+    const tuples = batch.map((_, i) => `($${4 * i + 1}, $${4 * i + 2}, $${4 * i + 3}, $${4 * i + 4})`);
+    await pool.query(
+      `INSERT INTO ctl.reject (source_name, reason_code, payload, run_id) VALUES ${tuples.join(', ')}`,
+      batch.flat()
+    );
+  }
 }
 
-module.exports = { writeGpsRows, writeGeofenceRows, writeReject, bumpRun, BATCH_SIZE };
+module.exports = { writeGpsRows, writeGeofenceRows, writeRejects, bumpRun, BATCH_SIZE };

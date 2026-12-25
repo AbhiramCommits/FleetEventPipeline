@@ -113,3 +113,16 @@ def test_old_cache_is_generated_again(tmp_path, monkeypatch) -> None:
     fresh = datetime.now(UTC).isoformat()
     cache.write_text(json.dumps({"generatedAt": fresh}))
     assert generator.load_or_generate() == {"generatedAt": fresh}
+
+
+def test_missing_entries_are_spread_over_the_history() -> None:
+    """Each planted gap removes the entry just before one exit, not always the vehicle's first entry."""
+    last: dict[tuple[str, str], str] = {}
+    gaps = []
+    for event in sorted(dataset()["geofenceEvents"], key=lambda e: (e["ts"], e["id"])):
+        key = (event["vehicleId"], event["geofenceId"])
+        if event["eventType"] == "exit" and last.get(key) != "entry":
+            gaps.append(event["ts"][:10])
+        last[key] = event["eventType"]
+    assert len(gaps) == dataset()["injected"]["unmatched_geofence_exits"]
+    assert len(set(gaps)) > 1

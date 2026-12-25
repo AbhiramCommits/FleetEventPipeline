@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # End-to-end demo: migrate -> reset -> api -> handler -> ingest -> elt -> dq -> report.
 # Starts the mock vendor API and the Event Grid handler locally, runs the full
-# pipeline and tears the background processes down on exit.
+# pipeline and tears the background processes down on exit. With DB_DSN and
+# EVENTGRID_ENDPOINT set, it uses the Azure resources from scripts/azure_up.sh.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -35,15 +36,20 @@ echo "==> start mock vendor API (:8099)"
 "$PY" -m uvicorn src.mockapi.app:app --host 0.0.0.0 --port 8099 >/tmp/fleet_api.log 2>&1 &
 API_PID=$!
 
-echo "==> start Event Grid handler (:7099)"
-node handler/src/server.js >/tmp/fleet_handler.log 2>&1 &
-HANDLER_PID=$!
-
 "$PY" scripts/wait_for_http.py http://localhost:8099/health 60
-"$PY" scripts/wait_for_http.py http://localhost:7099/health 60
+# With a real topic, Event Grid calls the deployed Function instead.
+if [ -z "${EVENTGRID_ENDPOINT:-}" ]; then
+  echo "==> start Event Grid handler (:7099)"
+  node handler/src/server.js >/tmp/fleet_handler.log 2>&1 &
+  HANDLER_PID=$!
+  "$PY" scripts/wait_for_http.py http://localhost:7099/health 60
+fi
 
 echo "==> ingest (lookback ${LOOKBACK_HOURS}h)"
 "$PY" -m src.ingest.job --source all --lookback-hours "$LOOKBACK_HOURS"
+
+echo "==> wait until every event is stored"
+"$PY" -m src.ingest.settle --timeout "${SETTLE_TIMEOUT:-900}"
 
 echo "==> elt"
 "$PY" -m src.elt.run

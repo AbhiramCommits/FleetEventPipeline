@@ -15,7 +15,7 @@ run "limits_cost_and_access" {
     error_message = "The budget must default to 10 USD."
   }
   assert {
-    condition     = azurerm_postgresql_flexible_server.this.sku_name == "B_Standard_B1ms" && azurerm_service_plan.this.sku_name == "Y1"
+    condition     = azurerm_postgresql_flexible_server.this.sku_name == "B_Standard_B1ms" && azurerm_service_plan.this.sku_name == "FC1"
     error_message = "Use the smallest database and the consumption plan."
   }
   assert {

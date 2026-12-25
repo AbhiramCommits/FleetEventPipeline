@@ -63,7 +63,7 @@ resource "azurerm_postgresql_flexible_server" "this" {
   resource_group_name           = azurerm_resource_group.this.name
   location                      = azurerm_resource_group.this.location
   version                       = "16"
-  sku_name                      = "B_Standard_B1ms"
+  sku_name                      = var.db_sku
   storage_mb                    = 32768
   administrator_login           = "fleet"
   administrator_password        = random_password.db.result
@@ -111,35 +111,42 @@ resource "azurerm_storage_container" "dead_letter" {
   storage_account_id = azurerm_storage_account.this.id
 }
 
+resource "azurerm_storage_container" "function_code" {
+  name               = "function-code"
+  storage_account_id = azurerm_storage_account.this.id
+}
+
+# Flex Consumption: billed per use, and scales to zero.
 resource "azurerm_service_plan" "this" {
   name                = "plan-fleet-${random_string.suffix.result}"
   resource_group_name = azurerm_resource_group.this.name
   location            = azurerm_resource_group.this.location
   os_type             = "Linux"
-  sku_name            = "Y1"
+  sku_name            = "FC1"
   tags                = local.tags
 }
 
-resource "azurerm_linux_function_app" "this" {
-  name                       = "func-fleet-${random_string.suffix.result}"
-  resource_group_name        = azurerm_resource_group.this.name
-  location                   = azurerm_resource_group.this.location
-  service_plan_id            = azurerm_service_plan.this.id
-  storage_account_name       = azurerm_storage_account.this.name
-  storage_account_access_key = azurerm_storage_account.this.primary_access_key
-  https_only                 = true
-  zip_deploy_file            = var.function_zip
-  tags                       = local.tags
+resource "azurerm_function_app_flex_consumption" "this" {
+  name                        = "func-fleet-${random_string.suffix.result}"
+  resource_group_name         = azurerm_resource_group.this.name
+  location                    = azurerm_resource_group.this.location
+  service_plan_id             = azurerm_service_plan.this.id
+  storage_container_type      = "blobContainer"
+  storage_container_endpoint  = "${azurerm_storage_account.this.primary_blob_endpoint}${azurerm_storage_container.function_code.name}"
+  storage_authentication_type = "StorageAccountConnectionString"
+  storage_access_key          = azurerm_storage_account.this.primary_access_key
+  runtime_name                = "node"
+  runtime_version             = "22"
+  instance_memory_in_mb       = 2048
+  maximum_instance_count      = 10 # with DB_POOL_MAX, 20 connections: the small database allows 35
+  https_only                  = true
+  tags                        = local.tags
 
-  site_config {
-    application_stack {
-      node_version = "22"
-    }
-  }
+  site_config {}
 
   app_settings = {
-    WEBSITE_RUN_FROM_PACKAGE = "1"
-    DB_DSN                   = local.db_dsn
+    DB_DSN      = local.db_dsn
+    DB_POOL_MAX = "2"
   }
 }
 
@@ -148,7 +155,7 @@ locals {
 }
 
 data "azurerm_function_app_host_keys" "this" {
-  name                = azurerm_linux_function_app.this.name
+  name                = azurerm_function_app_flex_consumption.this.name
   resource_group_name = azurerm_resource_group.this.name
 }
 
@@ -159,15 +166,16 @@ resource "azurerm_eventgrid_topic" "this" {
   tags                = local.tags
 }
 
-# Azure calls the Function's validation handshake when it creates this.
+# Azure calls the Function's validation handshake when it creates this, so the code must be uploaded first.
 resource "azurerm_eventgrid_event_subscription" "this" {
+  count = var.subscribe ? 1 : 0
   name  = "fleet-handler"
   scope = azurerm_eventgrid_topic.this.id
 
   included_event_types = ["Fleet.GpsPingBatchLanded", "Fleet.GeofenceEventLanded"]
 
   webhook_endpoint {
-    url = "https://${azurerm_linux_function_app.this.default_hostname}/api/eventgrid?code=${data.azurerm_function_app_host_keys.this.default_function_key}"
+    url = "https://${azurerm_function_app_flex_consumption.this.default_hostname}/api/eventgrid?code=${data.azurerm_function_app_host_keys.this.default_function_key}"
   }
 
   retry_policy {

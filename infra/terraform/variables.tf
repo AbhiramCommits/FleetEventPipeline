@@ -1,6 +1,7 @@
 variable "location" {
-  type    = string
-  default = "eastus2"
+  description = "Student subscriptions allow few regions, and not all of those allow PostgreSQL."
+  type        = string
+  default     = "westus3"
 }
 
 variable "alert_email" {
@@ -18,6 +19,12 @@ variable "client_ip" {
   }
 }
 
+variable "db_sku" {
+  description = "Regions can refuse the small size to a student subscription. GP_Standard_D2ds_v5 is the next one, about 18 cents an hour."
+  type        = string
+  default     = "B_Standard_B1ms"
+}
+
 variable "budget_usd" {
   type    = number
   default = 10
@@ -28,7 +35,8 @@ variable "budget_start" {
   type        = string
 }
 
-variable "function_zip" {
-  type    = string
-  default = "../../build/function.zip"
+variable "subscribe" {
+  description = "Connect the topic to the Function. Needs the Function's code in place."
+  type        = bool
+  default     = true
 }
