@@ -21,7 +21,8 @@ SEED = 1993
 NUM_VEHICLES = 40
 NUM_SITES = 6
 NUM_YARDS = 3
-HISTORY_DAYS = 30
+# One day less than the handler's 30-day limit, so a day-old cache is still accepted.
+HISTORY_DAYS = 29
 STALE_VEHICLES = 3
 STALE_AGE_HOURS = 26
 # Older data drifts past the handler's lateness limit and would all be rejected.
@@ -156,6 +157,10 @@ def build_reference(rng: random.Random) -> tuple[Reference, list[dict[str, Any]]
         geofences=geofences,
     )
     return ref, vehicle_meta
+
+
+def _parse(ts: str) -> datetime:
+    return datetime.fromisoformat(ts.replace("Z", "+00:00"))
 
 
 def _workdays(now: datetime, rng: random.Random) -> list[datetime]:
@@ -351,7 +356,7 @@ def _inject_defects(
     exits = [e for e in geo if e["eventType"] == "exit"]
     n_unmatched = max(1, int(len(exits) * 0.005))
     for ex in rng.sample(exits, n_unmatched):
-        for other in geo:
+        for other in reversed(geo):  # the entry just before this exit
             if (
                 other["vehicleId"] == ex["vehicleId"]
                 and other["geofenceId"] == ex["geofenceId"]
@@ -407,6 +412,9 @@ def generate() -> dict[str, Any]:
             gps.extend(day_gps)
             geo.extend(day_geo)
 
+    # Today's schedule runs to the evening; a vendor can't return events that haven't happened.
+    gps = [e for e in gps if _parse(e["ts"]) <= now]
+    geo = [e for e in geo if _parse(e["ts"]) <= now]
     counts = _inject_defects(gps, geo, rng)
 
     gps.sort(key=lambda e: (e["ts"], e["id"]))

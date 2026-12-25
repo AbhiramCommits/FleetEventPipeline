@@ -68,6 +68,11 @@ test('unknown event types are rejected with 400', async () => {
   assert.strictEqual(result.status, 400);
 });
 
+test('an event without a rows array is rejected with 400', async () => {
+  const result = await processEvents([{ eventType: 'Fleet.GpsPingBatchLanded', data: { rows: 'oops' } }], pool);
+  assert.strictEqual(result.status, 400);
+});
+
 test('mph -> kph unit conversion is correct', () => {
   assert.strictEqual(mphToKph(60), 96.561);
   const { row } = normalizeGpsPing(gpsRow('u1'));
@@ -128,4 +133,15 @@ test('writeGpsRows reports dedupe counts for repeated rows', async (t) => {
   } finally {
     await pool.query('DELETE FROM stg.gps_ping WHERE vendor_event_id = $1', [id]);
   }
+});
+
+test('a delivery that fails halfway leaves nothing behind', async (t) => {
+  if (!(await dbAvailable())) return t.skip('Postgres unavailable');
+  const id = `test-half-${crypto.randomUUID()}`;
+  const bad = { ...gpsRow(`${id}-bad`), lat: null, lon: null };
+  // The run id is not a UUID, so storing the rejected row fails after the good row was written.
+  const events = [{ ...event([gpsRow(id)], null) }, event([bad], 'not-a-uuid')];
+  await assert.rejects(processEvents(events, pool));
+  const { rows } = await pool.query('SELECT count(*)::int AS n FROM stg.gps_ping WHERE vendor_event_id = $1', [id]);
+  assert.strictEqual(rows[0].n, 0);
 });

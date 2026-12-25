@@ -15,3 +15,7 @@ output "db_dsn" {
   value     = local.db_dsn
   sensitive = true
 }
+
+output "function_app" {
+  value = azurerm_function_app_flex_consumption.this.name
+}

@@ -1,0 +1,8 @@
+{
+  "events_sent_during_outage": 20000,
+  "stored_during_outage": 0,
+  "stored_after_repair": 20000,
+  "seconds_after_repair": 71,
+  "table_rows_before": 148111,
+  "table_rows_after": 148111
+}

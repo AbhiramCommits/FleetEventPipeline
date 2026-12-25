@@ -41,6 +41,15 @@ idempotent (`ON CONFLICT DO NOTHING`).
    python -m src.analysis.report
    ```
 
+## Azure: events are missing from staging
+
+1. See how many landed events are not stored yet. This waits for them, up to the timeout:
+   ```bash
+   python -m src.ingest.settle --timeout 300
+   ```
+2. Event Grid retries a failing handler for an hour, up to 10 times. After a repair, wait before replaying anything.
+3. Events that were given up are in the `dead-letter` storage container, with the reason in `deadLetterReason`.
+
 ## Reset a watermark
 
 Only do this to force a full backfill (e.g. after fixing a parser bug). It

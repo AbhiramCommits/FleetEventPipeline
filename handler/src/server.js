@@ -16,7 +16,7 @@ const {
   unknownEventTypes,
 } = require('./validation');
 const { normalizeGpsPing, normalizeGeofenceEvent } = require('./normalize');
-const { writeGpsRows, writeGeofenceRows, writeReject } = require('./writer');
+const { writeGpsRows, writeGeofenceRows, writeRejects, bumpRun } = require('./writer');
 
 const GPS_EVENT = 'Fleet.GpsPingBatchLanded';
 
@@ -37,10 +37,15 @@ async function processEvents(events, db) {
     return { status: 400, body: { error: 'unknown eventType', eventTypes: unknown } };
   }
 
+  // Event Grid does not retry a 400, so a broken event goes to the dead-letter container at once.
+  if (list.some((event) => !Array.isArray(event.data?.rows))) {
+    return { status: 400, body: { error: 'data.rows must be an array' } };
+  }
+
   const nowMs = Date.now();
   const gpsRows = [];
   const geoRows = [];
-  let rejected = 0;
+  const rejects = [];
   let runId = null;
 
   for (const event of list) {
@@ -48,26 +53,41 @@ async function processEvents(events, db) {
     if (!runId && data.runId) runId = data.runId;
     const isGps = event.eventType === GPS_EVENT;
     const source = isGps ? 'gps' : 'geofence';
-    for (const raw of data.rows || []) {
+    for (const raw of data.rows) {
       const result = isGps ? normalizeGpsPing(raw, nowMs) : normalizeGeofenceEvent(raw, nowMs);
       if (result.ok) {
         (isGps ? gpsRows : geoRows).push(result.row);
       } else {
-        rejected += 1;
-        await writeReject(db, source, result.reasonCode, raw, runId);
+        rejects.push([source, result.reasonCode, JSON.stringify(raw), runId]);
       }
     }
   }
 
-  const gps = await writeGpsRows(db, gpsRows, runId);
-  const geo = await writeGeofenceRows(db, geoRows, runId);
+  // One transaction: a delivery that fails halfway leaves nothing behind, so a retry can't count twice.
+  const client = await db.connect();
+  let gps;
+  let geo;
+  try {
+    await client.query('BEGIN');
+    gps = await writeGpsRows(client, gpsRows, runId);
+    geo = await writeGeofenceRows(client, geoRows, runId);
+    await writeRejects(client, rejects);
+    // Last, because every delivery of a run updates the same row.
+    await bumpRun(client, runId, { deduped: gps.deduped + geo.deduped, rejected: rejects.length });
+    await client.query('COMMIT');
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
+  } finally {
+    client.release();
+  }
 
   return {
     status: 200,
     body: {
       accepted: gps.inserted + geo.inserted,
       deduped: gps.deduped + geo.deduped,
-      rejected,
+      rejected: rejects.length,
       runId,
     },
   };
